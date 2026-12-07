@@ -1,4 +1,5 @@
-"""Maakt woorden/vervoegingen.json: de présent-vervoegingen van de werkwoorden
+"""Maakt woorden/vervoegingen.json: de vervoegingen (présent, conditionnel en
+passé composé) van de werkwoorden
 die in de woordenlijsten staan (woorden/*.txt en woorden/boek1/*.txt).
 
 Gebruik:  pip install verbecc  &&  python3 tools/maak_vervoegingen.py
@@ -14,36 +15,41 @@ cg = CompleteConjugator(lang='fr')
 # Grammaticale aanduidingen en aanvullingen die niet bij het werkwoord zelf horen
 RUIS = re.compile(r'\((?:[^)]*)\)|\+\s*inf|\+\s*subj|\bqc\b|\bqn\b')
 VOORZETSELS = {'de', 'à', 'sur', 'par', 'avec', 'pour', 'en'}
-PERSONEN = ['je', 'tu', 'il', 'nous', 'vous', 'ils']
-WEDERKEREND = {'je': ('me', "m'"), 'tu': ('te', "t'"), 'il': ('se', "s'"),
-               'nous': ('nous', 'nous'), 'vous': ('vous', 'vous'), 'ils': ('se', "s'")}
+LABELS = ['je', 'tu', 'il', 'elle', 'nous', 'vous', 'ils', 'elles']
+TIJDEN = {'pr': ('indicatif', 'présent'),
+          'co': ('conditionnel', 'présent'),
+          'pc': ('indicatif', 'passé-composé')}
 
 cache = {}
 
-def presens(infinitief):
-    """Geeft {persoon: [vormen zonder onderwerp]} en of 'je' elideert, of None."""
+def vervoeg(infinitief):
+    """Geeft {tijd: {persoon: [volledige vormen met onderwerp]}} of None.
+    Bij de passé composé met être staat de mannelijke vorm eerst."""
     if infinitief in cache:
         return cache[infinitief]
     resultaat = None
     try:
         data = json.loads(cg.conjugate(infinitief).to_json())
         if not data['verb'].get('predicted'):
-            vormen, elisie = {}, False
-            for regel in data['moods']['indicatif']['présent']:
-                p = regel['pr']
-                if p in PERSONEN:
-                    lijst = []
-                    for c in regel['c']:
-                        if p == 'je' and c.startswith("j'"):
-                            elisie = True
-                            lijst.append(c[2:])
-                        else:
-                            lijst.append(c.split(' ', 1)[1])
-                    vormen[p] = lijst
-            if all(p in vormen for p in PERSONEN):
-                resultaat = (vormen, elisie)
+            resultaat = {}
+            for code, (wijs, tijd) in TIJDEN.items():
+                per = {}
+                for regel in data['moods'][wijs][tijd]:
+                    if regel['pr'] in LABELS:
+                        per.setdefault(regel['pr'], [])
+                        per[regel['pr']] += [c for c in regel['c'] if c not in per[regel['pr']]]
+                # 'elle'/'elles' ontbreken soms: afleiden van 'il'/'ils'
+                for vrouw, man in (('elle', 'il'), ('elles', 'ils')):
+                    if vrouw not in per and man in per:
+                        per[vrouw] = [vrouw + c[len(man):] for c in per[man]]
+                if not all(l in per for l in LABELS):
+                    resultaat = None
+                    break
+                for l in per:
+                    per[l].sort(key=len)   # mannelijk (korter) eerst
+                resultaat[code] = per
     except Exception:
-        pass
+        resultaat = None
     cache[infinitief] = resultaat
     return resultaat
 
@@ -83,21 +89,15 @@ def werkwoord_uit_inf(frans):
     return inf, wederkerend, vorm
 
 
+VERVOEGINGEN = {}   # infinitief -> tijden, één keer per werkwoord bewaard
+
 def maak_item(inf, wederkerend, nl):
-    res = presens(inf)
-    if not res:
+    weergave = (('se ' if inf[0] not in 'aeiouéèêh' else "s'") + inf) if wederkerend else inf
+    tijden = vervoeg(weergave)
+    if not tijden:
         return None
-    vormen, elisie = res
-    vormen = {p: list(v) for p, v in vormen.items()}
-    if wederkerend:
-        for p in PERSONEN:
-            vol, kort = WEDERKEREND[p]
-            vormen[p] = [kort + v if elisie and kort != vol else vol + ' ' + v for v in vormen[p]]
-        elisie = False  # 'je me...' / 'je m'...' : onderwerp elideert niet
-        weergave = ('se ' if inf[0] not in 'aeiouéèêh' else "s'") + inf
-    else:
-        weergave = inf
-    return {'inf': weergave, 'nl': nl, 'je': "j'" if elisie else 'je', 'v': vormen}
+    VERVOEGINGEN[weergave] = tijden
+    return {'inf': weergave, 'nl': nl}
 
 
 uitvoer = {}
@@ -123,5 +123,5 @@ for pad in bestanden:
     uitvoer[os.path.relpath(pad, os.path.join(MAP, '..')).replace(os.sep, '/')] = lijst
 
 with open(os.path.join(MAP, 'vervoegingen.json'), 'w', encoding='utf-8') as f:
-    json.dump(uitvoer, f, ensure_ascii=False, separators=(',', ':'))
-print(sum(len(v) for v in uitvoer.values()), 'werkwoorden')
+    json.dump({'bestanden': uitvoer, 'vormen': VERVOEGINGEN}, f, ensure_ascii=False, separators=(',', ':'))
+print(len(VERVOEGINGEN), 'werkwoorden')

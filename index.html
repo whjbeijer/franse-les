@@ -102,6 +102,14 @@
                     </div>
                     <input id="optie-omgekeerd" type="checkbox" class="hidden">
                 </div>
+                <div id="tijd-keuze" class="hidden p-1 rounded-2xl bg-white border border-slate-200">
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400 px-3 pt-2 pb-1.5">Tijden (kies er één of meer)</p>
+                    <div class="grid grid-cols-3 gap-1">
+                        <button type="button" data-tijd="pr" onclick="wisselTijd('pr')" class="tijd-knop py-3 rounded-xl text-sm font-semibold transition">Présent</button>
+                        <button type="button" data-tijd="co" onclick="wisselTijd('co')" class="tijd-knop py-3 rounded-xl text-sm font-semibold transition">Conditionnel</button>
+                        <button type="button" data-tijd="pc" onclick="wisselTijd('pc')" class="tijd-knop py-3 rounded-xl text-sm font-semibold transition">Passé composé</button>
+                    </div>
+                </div>
                 <div id="bezit-uitleg" class="hidden p-4 rounded-2xl bg-white border border-slate-200 text-sm text-slate-600 space-y-2">
                     <p class="font-semibold text-slate-800">Bezittelijke voornaamwoorden</p>
                     <p>Je ziet een Frans woord, bijvoorbeeld <b>la maison</b>, met daaronder een vraag als <b>zijn huis</b>. Op de achterkant staat het antwoord: <b>sa maison</b>.</p>
@@ -144,7 +152,7 @@
                     class="w-full bg-indigo-600 text-white font-bold py-4 rounded-2xl shadow-md active:scale-[0.98] transition disabled:bg-slate-300 disabled:shadow-none">
                     Start met oefenen (<span id="start-aantal">0</span> <span id="start-eenheid">kaarten</span>) →
                 </button>
-                <p class="text-center text-[11px] text-slate-400 mt-1.5">Versie 18-11 · bezittelijke voornaamwoorden</p>
+                <p class="text-center text-[11px] text-slate-400 mt-1.5">Versie 7-12 · conditionnel en passé composé</p>
             </div>
         </footer>
     </section>
@@ -251,7 +259,7 @@
                     <p id="vv-nl" class="text-slate-500 mt-1"></p>
 
                     <div class="mt-5 pt-5 border-t border-slate-100">
-                        <p class="text-xs font-bold uppercase tracking-widest text-indigo-500">Vervoeg in de présent</p>
+                        <p class="text-xs font-bold uppercase tracking-widest text-indigo-500">Vervoeg in de <span id="vv-tijd">présent</span></p>
                         <div class="mt-3 flex items-center justify-center gap-2 text-2xl font-bold">
                             <span id="vv-persoon" class="text-indigo-600"></span>
                             <input id="vv-invoer" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
@@ -348,6 +356,7 @@
                     eenheden: geselecteerdeEenheden(),
                     willekeurig: document.getElementById('optie-hussel').checked,
                     omgekeerd: document.getElementById('optie-omgekeerd').checked,
+                    tijden: gekozenTijden,
                     modus
                 }));
             } catch { /* opslag niet beschikbaar */ }
@@ -359,7 +368,11 @@
         async function laadVervoegingen() {
             try {
                 const res = await fetch(`woorden/vervoegingen.json?t=${Date.now()}`);
-                if (res.ok) vervoegingen = await res.json();
+                if (res.ok) {
+                    const data = await res.json();
+                    vervoegingen = data.bestanden || {};   // bestand -> [{inf, nl}]
+                    VORMEN = data.vormen || {};            // infinitief -> {pr, co, pc} -> persoon -> [vormen]
+                }
             } catch (err) { console.warn(err.message); }
         }
 
@@ -403,6 +416,8 @@
                 document.getElementById('optie-hussel').checked = keuze.willekeurig ?? true;
                 document.getElementById('optie-omgekeerd').checked = !!keuze.omgekeerd;
                 if (['vervoegen', 'bezittelijk'].includes(keuze.modus)) modus = keuze.modus;
+                if (Array.isArray(keuze.tijden) && keuze.tijden.length) gekozenTijden = keuze.tijden.filter(t => TIJD_NAMEN[t]);
+                if (!gekozenTijden.length) gekozenTijden = ['pr'];
             }
 
             const boeken = [...new Set(BESCHIKBARE_BESTANDEN.map(i => i.boek))];
@@ -453,6 +468,8 @@
                 : vv ? 'Kies de hoofdstukken waarvan je de werkwoorden wilt vervoegen.'
                      : 'Kies de hoofdstukken waarvan je de woordjes wilt leren.';
             document.getElementById('optie-omgekeerd-rij').classList.toggle('hidden', vv || bz);
+            document.getElementById('tijd-keuze').classList.toggle('hidden', !vv);
+            werkTijdenBij();
             document.getElementById('bezit-uitleg').classList.toggle('hidden', !bz);
             document.getElementById('hoofdstukken-kop').classList.toggle('hidden', bz);
             document.getElementById('hoofdstuk-lijst').classList.toggle('hidden', bz);
@@ -502,6 +519,28 @@
             document.getElementById('start-eenheid').textContent =
                 modus === 'vervoegen' ? (totaal === 1 ? 'werkwoord' : 'werkwoorden') : 'kaarten';
             document.getElementById('start-knop').disabled = totaal === 0;
+        }
+
+        // Tijden voor de vervoegingen (minstens één blijft aan)
+        const TIJD_NAMEN = { pr: 'présent', co: 'conditionnel', pc: 'passé composé' };
+        let gekozenTijden = ['pr'];
+        function wisselTijd(t) {
+            if (gekozenTijden.includes(t)) {
+                if (gekozenTijden.length > 1) gekozenTijden = gekozenTijden.filter(x => x !== t);
+            } else {
+                gekozenTijden = [...gekozenTijden, t];
+            }
+            werkTijdenBij();
+            bewaarKeuze();
+        }
+        function werkTijdenBij() {
+            document.querySelectorAll('.tijd-knop').forEach(k => {
+                const aan = gekozenTijden.includes(k.dataset.tijd);
+                k.classList.toggle('bg-indigo-600', aan);
+                k.classList.toggle('text-white', aan);
+                k.classList.toggle('shadow', aan);
+                k.classList.toggle('text-slate-600', !aan);
+            });
         }
 
         // Keuze voor de voorkant: Frans of Nederlands eerst
@@ -762,35 +801,41 @@
         // ---------------------------------------------------------------------
         // STAP 2 (VERVOEGINGEN)
         // ---------------------------------------------------------------------
-        // Gevraagde persoon -> sleutel in de vervoegingsdata (il = elle, ils = elles)
-        const PERSONEN = [
-            { label: 'je', sleutel: 'je' }, { label: 'tu', sleutel: 'tu' },
-            { label: 'il', sleutel: 'il' }, { label: 'elle', sleutel: 'il' },
-            { label: 'nous', sleutel: 'nous' }, { label: 'vous', sleutel: 'vous' },
-            { label: 'ils', sleutel: 'ils' }, { label: 'elles', sleutel: 'ils' }
-        ];
-        const TABEL = [['je', 'je'], ['tu', 'tu'], ['il/elle', 'il'], ['nous', 'nous'], ['vous', 'vous'], ['ils/elles', 'ils']];
+        const PERSONEN = ['je', 'tu', 'il', 'elle', 'nous', 'vous', 'ils', 'elles'];
         const ACCENTEN = ['é', 'è', 'ê', 'à', 'â', 'ç', 'î', 'ï', 'ô', 'û', 'ù', 'œ', "'"];
 
+        let VORMEN = {};
         let werkwoorden = [];
         let wwIndex = 0;
-        let gevraagd = null;     // { label, sleutel }
+        let gevraagd = null;     // persoon: 'je', 'tu', 'il', 'elle', ...
+        let tijd = 'pr';         // 'pr', 'co' of 'pc' 
         let beantwoord = false;
         let score = 0, aantalGevraagd = 0;
 
         function huidigWerkwoord() { return werkwoorden[wwIndex]; }
 
-        // Onderwerp zoals het voor de vorm staat: "je", "j'", "tu", ...
-        function onderwerp(ww, p) {
-            return p.sleutel === 'je' ? ww.je : p.label;
+        // Alle juiste vormen (met onderwerp) voor de gevraagde persoon en tijd
+        function juisteVormen(ww = huidigWerkwoord(), p = gevraagd, t = tijd) {
+            return VORMEN[ww.inf]?.[t]?.[p] || [];
         }
-        function volledig(ww, p, vorm) {
-            const o = onderwerp(ww, p);
-            return o.endsWith("'") ? o + vorm : o + ' ' + vorm;
+        // Splitst "j'ai aimé" in ["j'", "ai aimé"] en "nous irions" in ["nous", "irions"]
+        function splitsOnderwerp(vorm) {
+            if (/^j'/i.test(vorm)) return ["j'", vorm.slice(2)];
+            const i = vorm.indexOf(' ');
+            return [vorm.slice(0, i), vorm.slice(i + 1)];
+        }
+        // "je suis allé" + "je suis allée" -> "je suis allé(e)"
+        function kortSamen(vormen) {
+            if (vormen.length === 2) {
+                const [a, b] = vormen;
+                if (b === a + 'e') return a + '(e)';
+                if (a.endsWith('s') && b === a.slice(0, -1) + 'es') return a.slice(0, -1) + '(e)s';
+            }
+            return vormen.join(' / ');
         }
 
         function startVervoegen() {
-            werkwoorden = gekozenWerkwoorden();
+            werkwoorden = gekozenWerkwoorden().filter(w => VORMEN[w.inf]);
             if (werkwoorden.length === 0) return;
             if (document.getElementById('optie-hussel').checked) schud(werkwoorden);
             bewaarKeuze();
@@ -805,6 +850,7 @@
         function toonWerkwoord() {
             const ww = huidigWerkwoord();
             gevraagd = PERSONEN[Math.floor(Math.random() * PERSONEN.length)];
+            tijd = gekozenTijden[Math.floor(Math.random() * gekozenTijden.length)];
             beantwoord = false;
 
             document.getElementById('vv-current').textContent = wwIndex + 1;
@@ -814,7 +860,8 @@
             document.getElementById('vv-bron').textContent = ww.bron;
             document.getElementById('vv-inf').textContent = ww.inf;
             document.getElementById('vv-nl').textContent = ww.nl;
-            document.getElementById('vv-persoon').textContent = onderwerp(ww, gevraagd);
+            document.getElementById('vv-persoon').textContent = splitsOnderwerp(juisteVormen()[0] || gevraagd)[0];
+            document.getElementById('vv-tijd').textContent = TIJD_NAMEN[tijd];
 
             const invoer = document.getElementById('vv-invoer');
             invoer.value = '';
@@ -884,16 +931,15 @@
 
         // Vergelijkt het antwoord; het onderwerp mag er ook bij getypt zijn
         function beoordeel(antwoord) {
-            const ww = huidigWerkwoord();
-            const goed = ww.v[gevraagd.sleutel].map(normaliseer);
-            let a = normaliseer(antwoord);
-            const o = normaliseer(onderwerp(ww, gevraagd));
-            const kandidaten = [a];
-            if (a.startsWith(o.endsWith("'") ? o : o + ' ')) kandidaten.push(a.slice(o.endsWith("'") ? o.length : o.length + 1));
-            if (gevraagd.sleutel === 'je' && a.startsWith('je ')) kandidaten.push(a.slice(3));
-            if (gevraagd.sleutel === 'je' && a.startsWith("j'")) kandidaten.push(a.slice(2));
-            if (kandidaten.some(k => goed.includes(k))) return 'goed';
-            if (kandidaten.some(k => goed.map(zonderAccenten).includes(zonderAccenten(k)))) return 'accent';
+            const a = normaliseer(antwoord);
+            const goed = new Set();
+            juisteVormen().forEach(v => {
+                goed.add(normaliseer(v));
+                goed.add(normaliseer(splitsOnderwerp(v)[1]));
+            });
+            if (goed.has(a)) return 'goed';
+            const zonder = new Set([...goed].map(zonderAccenten));
+            if (zonder.has(zonderAccenten(a))) return 'accent';
             return 'fout';
         }
 
@@ -916,7 +962,7 @@
             document.getElementById('vv-score').textContent = score;
             document.getElementById('vv-gevraagd').textContent = aantalGevraagd;
 
-            const juist = ww.v[gevraagd.sleutel].map(v => volledig(ww, gevraagd, v)).join(' / ');
+            const juist = kortSamen(juisteVormen());
             const stijl = {
                 goed:    ['bg-emerald-50 text-emerald-800', 'border-emerald-500', '✓ Goed!'],
                 accent:  ['bg-amber-50 text-amber-800', 'border-amber-500', '≈ Bijna, let op de accenten:'],
@@ -935,14 +981,13 @@
                             <div class="text-xl font-bold mt-0.5">${escapeHtml(juist)}</div>`;
 
             const tabel = document.getElementById('vv-tabel');
-            tabel.innerHTML = TABEL.map(([label, sleutel]) => {
-                const actief = sleutel === gevraagd.sleutel;
-                const o = sleutel === 'je' ? ww.je : label;
-                return `<tr class="${actief ? 'font-bold text-indigo-700' : 'text-slate-500'}">
-                            <td class="pr-3 py-0.5 text-right">${escapeHtml(o)}</td>
-                            <td class="py-0.5">${escapeHtml(ww.v[sleutel].join(' / '))}</td>
-                        </tr>`;
-            }).join('');
+            tabel.innerHTML = `<tr><td class="pb-1 text-xs font-bold uppercase tracking-wider text-slate-400">${TIJD_NAMEN[tijd]}</td></tr>` +
+                PERSONEN.map(p => {
+                    const actief = p === gevraagd;
+                    return `<tr class="${actief ? 'font-bold text-indigo-700' : 'text-slate-500'}">
+                                <td class="py-0.5">${escapeHtml(kortSamen(juisteVormen(ww, p)))}</td>
+                            </tr>`;
+                }).join('');
             tabel.classList.remove('hidden');
             document.getElementById('vv-accenten').classList.add('hidden');
             document.getElementById('vv-toetsenbord').classList.add('invisible');
@@ -950,7 +995,7 @@
             document.getElementById('vv-toon').disabled = true;
             document.getElementById('vv-toon').classList.add('opacity-40');
             document.getElementById('vv-actie').textContent = 'Volgende →';
-            speekTekst(volledig(ww, gevraagd, ww.v[gevraagd.sleutel][0]));
+            speekTekst(juisteVormen()[0]);
         }
 
         function volgendWerkwoord() {
