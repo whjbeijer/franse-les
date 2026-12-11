@@ -152,7 +152,7 @@
                     class="w-full bg-indigo-600 text-white font-bold py-4 rounded-2xl shadow-md active:scale-[0.98] transition disabled:bg-slate-300 disabled:shadow-none">
                     Start met oefenen (<span id="start-aantal">0</span> <span id="start-eenheid">kaarten</span>) →
                 </button>
-                <p class="text-center text-[11px] text-slate-400 mt-1.5">Versie 7-12 · conditionnel en passé composé</p>
+                <p class="text-center text-[11px] text-slate-400 mt-1.5">Versie 11-12 · uitspraak verbeterd</p>
             </div>
         </footer>
     </section>
@@ -254,7 +254,7 @@
                     <span id="vv-bron" class="text-xs font-medium text-slate-400 bg-slate-100 px-3 py-1 rounded-full"></span>
                     <div class="mt-4 flex items-center justify-center gap-2">
                         <h2 id="vv-inf" class="text-3xl font-bold text-slate-900 break-words"></h2>
-                        <button onclick="speekTekst(huidigWerkwoord().inf)" class="w-9 h-9 rounded-xl active:bg-slate-200 text-lg shrink-0" title="Luister">🔊</button>
+                        <button onclick="speekTekst(beantwoord ? juisteVormen()[0] : huidigWerkwoord().inf)" class="w-9 h-9 rounded-xl active:bg-slate-200 text-lg shrink-0" title="Luister">🔊</button>
                     </div>
                     <p id="vv-nl" class="text-slate-500 mt-1"></p>
 
@@ -790,13 +790,31 @@
                 .replace(/\s+/g, ' ').trim());
         }
 
+        // Uitspraak. Op Android slikt Chrome een nieuwe zin in als die direct na cancel()
+        // komt (bijv. vlak na de automatische uitspraak van het antwoord). Daarom eerst
+        // stoppen, kort wachten en dan pas spreken, met een Franse stem als die er is.
+        let spraak = null;   // bewaren, anders ruimt Chrome de zin soms op voordat hij klinkt
+        function franseStem() {
+            const stemmen = window.speechSynthesis.getVoices();
+            return stemmen.find(v => /^fr[-_]FR/i.test(v.lang)) || stemmen.find(v => /^fr/i.test(v.lang)) || null;
+        }
         function speekTekst(tekst) {
             if (!tekst || !('speechSynthesis' in window)) return;
-            window.speechSynthesis.cancel();
-            const u = new SpeechSynthesisUtterance(tekst);
-            u.lang = 'fr-FR';
-            window.speechSynthesis.speak(u);
+            const synth = window.speechSynthesis;
+            const bezig = synth.speaking || synth.pending;
+            synth.cancel();
+            const spreek = () => {
+                spraak = new SpeechSynthesisUtterance(tekst);
+                spraak.lang = 'fr-FR';
+                const stem = franseStem();
+                if (stem) spraak.voice = stem;
+                spraak.rate = 0.95;
+                synth.resume();
+                synth.speak(spraak);
+            };
+            bezig ? setTimeout(spreek, 120) : spreek();
         }
+        if ('speechSynthesis' in window) window.speechSynthesis.getVoices();  // stemmen alvast laden
 
         // ---------------------------------------------------------------------
         // STAP 2 (VERVOEGINGEN)
