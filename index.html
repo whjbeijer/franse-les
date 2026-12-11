@@ -152,7 +152,7 @@
                     class="w-full bg-indigo-600 text-white font-bold py-4 rounded-2xl shadow-md active:scale-[0.98] transition disabled:bg-slate-300 disabled:shadow-none">
                     Start met oefenen (<span id="start-aantal">0</span> <span id="start-eenheid">kaarten</span>) →
                 </button>
-                <p class="text-center text-[11px] text-slate-400 mt-1.5">Versie 11-12c · uitspraak met melding</p>
+                <p class="text-center text-[11px] text-slate-400 mt-1.5">Versie 11-12d · uitspraak</p>
             </div>
         </footer>
     </section>
@@ -803,14 +803,24 @@
             const synth = window.speechSynthesis;
             const bezig = synth.speaking || synth.pending;
             synth.cancel();
-            const spreek = () => {
+            const spreek = (stem = null, opnieuw = false) => {
                 spraak = new SpeechSynthesisUtterance(tekst);
-                spraak.lang = 'fr-FR';
+                spraak.lang = stem ? stem.lang : 'fr-FR';
+                if (stem) spraak.voice = stem;
                 spraak.rate = 0.95;
                 let gestart = false;
                 spraak.onstart = () => { gestart = true; };
                 spraak.onerror = e => {
-                    if (e.error !== 'interrupted' && e.error !== 'canceled') meldSpraak(`Uitspraak lukt niet (${e.error}).`);
+                    if (e.error === 'interrupted' || e.error === 'canceled') return;
+                    // De standaardstem faalt: nog één keer proberen met een Franse stem die op de telefoon zelf staat
+                    if (!opnieuw) {
+                        const stemmen = synth.getVoices().filter(v => /^fr/i.test(v.lang));
+                        const stem = stemmen.find(v => v.localService) || stemmen[0];
+                        if (stem) { setTimeout(() => spreek(stem, true), 150); return; }
+                    }
+                    meldSpraak(e.error === 'synthesis-failed'
+                        ? 'De Franse stem op je telefoon werkt niet. Ga naar Instellingen → Tekst-naar-spraak, kies Spraakservices van Google en download Frans (Frankrijk).'
+                        : `Uitspraak lukt niet (${e.error}).`);
                 };
                 synth.resume();
                 synth.speak(spraak);
@@ -823,7 +833,7 @@
                     else meldSpraak('De uitspraak start niet. Probeer de app te openen in Chrome in plaats van vanaf het beginscherm.');
                 }, 2500);
             };
-            bezig ? setTimeout(spreek, 120) : spreek();
+            bezig ? setTimeout(() => spreek(), 120) : spreek();
         }
         if ('speechSynthesis' in window) window.speechSynthesis.getVoices();  // stemmen alvast laden
 
