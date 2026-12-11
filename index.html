@@ -806,7 +806,8 @@
             const spreek = (stem = null, opnieuw = false) => {
                 spraak = new SpeechSynthesisUtterance(tekst);
                 spraak.lang = stem ? stem.lang : 'fr-FR';
-                if (stem) spraak.voice = stem;
+                if (stem) try { spraak.voice = stem; } catch { /* stem niet bruikbaar */ }
+                const deze = spraak;
                 spraak.rate = 0.95;
                 let gestart = false;
                 spraak.onstart = () => { gestart = true; };
@@ -826,7 +827,7 @@
                 synth.speak(spraak);
                 // Geen start na 2,5 seconde: vertel wat er waarschijnlijk mis is
                 setTimeout(() => {
-                    if (gestart || synth.speaking) return;
+                    if (gestart || synth.speaking || spraak !== deze) return;
                     const stemmen = synth.getVoices();
                     if (!stemmen.length) meldSpraak('Je telefoon geeft geen stemmen door. Controleer Instellingen → Tekst-naar-spraak.');
                     else if (!franseStem()) meldSpraak('Er is geen Franse stem geïnstalleerd. Voeg Frans toe bij Instellingen → Tekst-naar-spraak.');
