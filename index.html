@@ -152,7 +152,7 @@
                     class="w-full bg-indigo-600 text-white font-bold py-4 rounded-2xl shadow-md active:scale-[0.98] transition disabled:bg-slate-300 disabled:shadow-none">
                     Start met oefenen (<span id="start-aantal">0</span> <span id="start-eenheid">kaarten</span>) →
                 </button>
-                <p class="text-center text-[11px] text-slate-400 mt-1.5">Versie 11-12b · uitspraak</p>
+                <p class="text-center text-[11px] text-slate-400 mt-1.5">Versie 11-12c · uitspraak met melding</p>
             </div>
         </footer>
     </section>
@@ -807,12 +807,40 @@
                 spraak = new SpeechSynthesisUtterance(tekst);
                 spraak.lang = 'fr-FR';
                 spraak.rate = 0.95;
+                let gestart = false;
+                spraak.onstart = () => { gestart = true; };
+                spraak.onerror = e => {
+                    if (e.error !== 'interrupted' && e.error !== 'canceled') meldSpraak(`Uitspraak lukt niet (${e.error}).`);
+                };
                 synth.resume();
                 synth.speak(spraak);
+                // Geen start na 2,5 seconde: vertel wat er waarschijnlijk mis is
+                setTimeout(() => {
+                    if (gestart || synth.speaking) return;
+                    const stemmen = synth.getVoices();
+                    if (!stemmen.length) meldSpraak('Je telefoon geeft geen stemmen door. Controleer Instellingen → Tekst-naar-spraak.');
+                    else if (!franseStem()) meldSpraak('Er is geen Franse stem geïnstalleerd. Voeg Frans toe bij Instellingen → Tekst-naar-spraak.');
+                    else meldSpraak('De uitspraak start niet. Probeer de app te openen in Chrome in plaats van vanaf het beginscherm.');
+                }, 2500);
             };
             bezig ? setTimeout(spreek, 120) : spreek();
         }
         if ('speechSynthesis' in window) window.speechSynthesis.getVoices();  // stemmen alvast laden
+
+        // Korte melding onderin het scherm
+        function meldSpraak(tekst) {
+            let el = document.getElementById('spraak-melding');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'spraak-melding';
+                el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:90px;z-index:50;padding:12px 14px;border-radius:14px;background:#3b2f5c;color:#fff;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:opacity .3s';
+                el.onclick = () => el.remove();
+                document.body.appendChild(el);
+            }
+            el.textContent = '🔇 ' + tekst;
+            clearTimeout(el._t);
+            el._t = setTimeout(() => el.remove(), 7000);
+        }
 
         // ---------------------------------------------------------------------
         // STAP 2 (VERVOEGINGEN)
