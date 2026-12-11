@@ -152,7 +152,7 @@
                     class="w-full bg-indigo-600 text-white font-bold py-4 rounded-2xl shadow-md active:scale-[0.98] transition disabled:bg-slate-300 disabled:shadow-none">
                     Start met oefenen (<span id="start-aantal">0</span> <span id="start-eenheid">kaarten</span>) →
                 </button>
-                <p class="text-center text-[11px] text-slate-400 mt-1.5">Versie 11-12e · uitspraak</p>
+                <p class="text-center text-[11px] text-slate-400 mt-1.5">Versie 11-12f · uitspraak</p>
             </div>
         </footer>
     </section>
@@ -798,41 +798,75 @@
             const stemmen = window.speechSynthesis.getVoices();
             return stemmen.find(v => /^fr[-_]FR/i.test(v.lang)) || stemmen.find(v => /^fr/i.test(v.lang)) || null;
         }
-        function speekTekst(tekst) {
+        // Stemmen zijn op Android soms pas na even beschikbaar
+        function wachtOpStemmen() {
+            const synth = window.speechSynthesis;
+            if (synth.getVoices().length) return Promise.resolve();
+            return new Promise(klaar => {
+                const t = setTimeout(klaar, 1200);
+                synth.addEventListener('voiceschanged', () => { clearTimeout(t); klaar(); }, { once: true });
+            });
+        }
+        // Mogelijke manieren om te spreken, in volgorde. Wat eerder werkte gaat voor.
+        function spreekPogingen() {
+            const fr = window.speechSynthesis.getVoices().filter(v => /^fr/i.test(v.lang));
+            fr.sort((a, b) => (b.localService - a.localService) || (/fr[-_]FR/i.test(b.lang) - /fr[-_]FR/i.test(a.lang)));
+            const pogingen = [
+                { naam: 'fr-FR', lang: 'fr-FR' },
+                ...fr.map(v => ({ naam: v.name, lang: v.lang, stem: v })),
+                { naam: 'fr', lang: 'fr' },
+                { naam: 'standaard', lang: '' }
+            ];
+            let werkte = null;
+            try { werkte = localStorage.getItem('franse-les-stem'); } catch {}
+            const i = pogingen.findIndex(p => p.naam === werkte);
+            if (i > 0) pogingen.unshift(pogingen.splice(i, 1)[0]);
+            return pogingen;
+        }
+        async function speekTekst(tekst) {
             if (!tekst || !('speechSynthesis' in window)) return;
             const synth = window.speechSynthesis;
             const bezig = synth.speaking || synth.pending;
             synth.cancel();
-            const spreek = (stem = null, opnieuw = false) => {
+            if (bezig) await new Promise(r => setTimeout(r, 120));
+            await wachtOpStemmen();
+            const pogingen = spreekPogingen();
+            const fouten = [];
+
+            const probeer = nr => {
+                const p = pogingen[nr];
+                if (!p) {
+                    meldSpraak(`De uitspraak lukt niet op deze telefoon (${fouten.join(', ')}). ` +
+                        'Open de app eens in Chrome in plaats van vanaf het beginscherm, en laat me weten wat er dan gebeurt.');
+                    return;
+                }
                 spraak = new SpeechSynthesisUtterance(tekst);
-                spraak.lang = stem ? stem.lang : 'fr-FR';
-                if (stem) try { spraak.voice = stem; } catch { /* stem niet bruikbaar */ }
+                if (p.lang) spraak.lang = p.lang;
+                if (p.stem) try { spraak.voice = p.stem; } catch {}
                 const deze = spraak;
-                let gestart = false;
-                spraak.onstart = () => { gestart = true; };
+                let klaar = false;
+                spraak.onstart = () => {
+                    klaar = true;
+                    try { localStorage.setItem('franse-les-stem', p.naam); } catch {}
+                };
                 spraak.onerror = e => {
+                    if (klaar || spraak !== deze) return;
                     if (e.error === 'interrupted' || e.error === 'canceled') return;
-                    // De standaardstem faalt: nog één keer proberen met een Franse stem die op de telefoon zelf staat
-                    if (!opnieuw) {
-                        const stemmen = synth.getVoices().filter(v => /^fr/i.test(v.lang));
-                        const stem = stemmen.find(v => v.localService) || stemmen[0];
-                        if (stem) { setTimeout(() => spreek(stem, true), 150); return; }
-                    }
-                    meldSpraak(e.error === 'synthesis-failed'
-                        ? 'De Franse stem op je telefoon werkt niet. Ga naar Instellingen → Tekst-naar-spraak, kies Spraakservices van Google en download Frans (Frankrijk).'
-                        : `Uitspraak lukt niet (${e.error}).`);
+                    klaar = true;
+                    fouten.push(`${p.naam}: ${e.error}`);
+                    setTimeout(() => probeer(nr + 1), 150);
                 };
                 synth.speak(spraak);
-                // Geen start na 2,5 seconde: vertel wat er waarschijnlijk mis is
+                // Geen start en geen fout binnen 2,5 seconde: volgende manier proberen
                 setTimeout(() => {
-                    if (gestart || synth.speaking || spraak !== deze) return;
-                    const stemmen = synth.getVoices();
-                    if (!stemmen.length) meldSpraak('Je telefoon geeft geen stemmen door. Controleer Instellingen → Tekst-naar-spraak.');
-                    else if (!franseStem()) meldSpraak('Er is geen Franse stem geïnstalleerd. Voeg Frans toe bij Instellingen → Tekst-naar-spraak.');
-                    else meldSpraak('De uitspraak start niet. Probeer de app te openen in Chrome in plaats van vanaf het beginscherm.');
+                    if (klaar || synth.speaking || spraak !== deze) return;
+                    klaar = true;
+                    fouten.push(`${p.naam}: start niet`);
+                    synth.cancel();
+                    probeer(nr + 1);
                 }, 2500);
             };
-            bezig ? setTimeout(() => spreek(), 120) : spreek();
+            probeer(0);
         }
         if ('speechSynthesis' in window) window.speechSynthesis.getVoices();  // stemmen alvast laden
 
