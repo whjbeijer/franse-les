@@ -114,7 +114,7 @@
                 <div id="zinnen-keuze" class="hidden p-4 rounded-2xl bg-white border border-slate-200 text-sm text-slate-600 space-y-3">
                     <div>
                         <p class="font-semibold text-slate-800">Zinnen vertalen (niveau A2)</p>
-                        <p class="mt-1">Je ziet een Nederlandse zin. Zeg of schrijf hem in het Frans en draai de kaart om voor het antwoord.</p>
+                        <p class="mt-1">Je ziet een Nederlandse zin. Typ hem in het Frans; de app kijkt hem na en laat zien wat er anders moet. Hoofdletters en leestekens tellen niet mee.</p>
                     </div>
                     <div class="flex justify-between items-center">
                         <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Thema's</span>
@@ -167,7 +167,7 @@
                     class="w-full bg-indigo-600 text-white font-bold py-4 rounded-2xl shadow-md active:scale-[0.98] transition disabled:bg-slate-300 disabled:shadow-none">
                     Start met oefenen (<span id="start-aantal">0</span> <span id="start-eenheid">kaarten</span>) →
                 </button>
-                <p class="text-center text-[11px] text-slate-400 mt-1.5">Versie 16-12 · zinnen vertalen</p>
+                <p class="text-center text-[11px] text-slate-400 mt-1.5">Versie 16-12b · zinnen intypen</p>
             </div>
         </footer>
     </section>
@@ -269,17 +269,17 @@
                     <span id="vv-bron" class="text-xs font-medium text-slate-400 bg-slate-100 px-3 py-1 rounded-full"></span>
                     <div class="mt-4 flex items-center justify-center gap-2">
                         <h2 id="vv-inf" class="text-3xl font-bold text-slate-900 break-words"></h2>
-                        <button onclick="speekTekst(beantwoord ? juisteVormen()[0] : huidigWerkwoord().inf)" class="w-9 h-9 rounded-xl active:bg-slate-200 text-lg shrink-0" title="Luister">🔊</button>
+                        <button id="vv-spreek" onclick="speekTekst(huidigWerkwoord().zin ? huidigWerkwoord().fr : beantwoord ? juisteVormen()[0] : huidigWerkwoord().inf)" class="w-9 h-9 rounded-xl active:bg-slate-200 text-lg shrink-0" title="Luister">🔊</button>
                     </div>
                     <p id="vv-nl" class="text-slate-500 mt-1"></p>
 
                     <div class="mt-5 pt-5 border-t border-slate-100">
-                        <p class="text-xs font-bold uppercase tracking-widest text-indigo-500">Vervoeg in de <span id="vv-tijd">présent</span></p>
+                        <p id="vv-opdracht" class="text-xs font-bold uppercase tracking-widest text-indigo-500">Vervoeg in de <span id="vv-tijd">présent</span></p>
                         <div class="mt-3 flex items-center justify-center gap-2 text-2xl font-bold">
                             <span id="vv-persoon" class="text-indigo-600"></span>
-                            <input id="vv-invoer" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                            <textarea id="vv-invoer" rows="1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
                                    enterkeyhint="go" placeholder="…"
-                                   class="select-text w-full max-w-[11rem] min-w-0 text-xl font-semibold border-b-2 border-indigo-300 focus:border-indigo-600 outline-none bg-transparent py-1 px-1 text-slate-900">
+                                   class="select-text w-full max-w-[11rem] min-w-0 text-xl font-semibold border-b-2 border-indigo-300 focus:border-indigo-600 outline-none bg-transparent py-1 px-1 text-slate-900 resize-none overflow-hidden leading-snug"></textarea>
                             <button id="vv-verstuur" type="button" title="Controleer" aria-label="Controleer"
                                     class="w-11 h-11 shrink-0 rounded-xl text-white active:scale-95 transition flex items-center justify-center" style="background-color:#c99a2e">
                                 <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -418,7 +418,8 @@
                         ZIN_THEMAS.push(thema);
                     } else if (thema && regel.includes(' = ')) {
                         const [nl, fr] = regel.split(' = ');
-                        thema.zinnen.push({ nl: nl.trim(), fr: fr.trim() });
+                        const opties = fr.split(' | ').map(x => x.trim());
+                        thema.zinnen.push({ nl: nl.trim(), fr: opties[0], alt: opties });
                     }
                 });
                 ZIN_THEMAS = ZIN_THEMAS.filter(t => t.zinnen.length);
@@ -741,6 +742,7 @@
 
         function startOefenen() {
             if (modus === 'vervoegen') { telStart('vervoegen'); startVervoegen(); return; }
+            if (modus === 'zinnen') { telStart('zinnen'); startVervoegen(gekozenZinnen()); return; }
             const bz = modus === 'bezittelijk', zn = modus === 'zinnen';
             telStart(zn ? 'zinnen' : bz ? 'bezittelijk' : 'woordjes');
             actieveWoorden = zn ? gekozenZinnen() : bz ? maakBezitKaarten() : gekozenWoorden();
@@ -1002,8 +1004,8 @@
             return vormen.join(' / ');
         }
 
-        function startVervoegen() {
-            werkwoorden = gekozenWerkwoorden().filter(w => VORMEN[w.inf]);
+        function startVervoegen(zinnen = null) {
+            werkwoorden = zinnen ?? gekozenWerkwoorden().filter(w => VORMEN[w.inf]);
             if (werkwoorden.length === 0) return;
             if (document.getElementById('optie-hussel').checked) schud(werkwoorden);
             bewaarKeuze();
@@ -1026,14 +1028,36 @@
             document.getElementById('vv-gevraagd').textContent = aantalGevraagd;
             document.getElementById('vv-voortgang').style.width = ((wwIndex + 1) / werkwoorden.length * 100) + '%';
             document.getElementById('vv-bron').textContent = ww.bron;
-            document.getElementById('vv-inf').textContent = ww.inf;
-            document.getElementById('vv-nl').textContent = ww.nl;
-            document.getElementById('vv-persoon').textContent = splitsOnderwerp(juisteVormen()[0] || gevraagd)[0];
-            document.getElementById('vv-tijd').textContent = TIJD_NAMEN[tijd];
+            const inf = document.getElementById('vv-inf');
+            const invoerVeld = document.getElementById('vv-invoer');
+            if (ww.zin) {
+                // Zinnen: Nederlandse zin tonen, de hele Franse zin intypen
+                inf.textContent = ww.nl;
+                inf.style.fontSize = ww.nl.length > 40 ? '1.35rem' : '1.6rem';
+                inf.style.lineHeight = '1.3';
+                document.getElementById('vv-nl').textContent = '';
+                document.getElementById('vv-opdracht').textContent = 'Vertaal in het Frans';
+                document.getElementById('vv-persoon').classList.add('hidden');
+                document.getElementById('vv-spreek').classList.add('invisible');
+                invoerVeld.style.maxWidth = 'none';
+                invoerVeld.style.fontSize = '1.1rem';
+                invoerVeld.placeholder = 'Typ de Franse zin …';
+            } else {
+                inf.textContent = ww.inf;
+                inf.style.fontSize = inf.style.lineHeight = '';
+                document.getElementById('vv-nl').textContent = ww.nl;
+                document.getElementById('vv-opdracht').innerHTML = `Vervoeg in de <span id="vv-tijd">${TIJD_NAMEN[tijd]}</span>`;
+                document.getElementById('vv-persoon').classList.remove('hidden');
+                document.getElementById('vv-persoon').textContent = splitsOnderwerp(juisteVormen()[0] || gevraagd)[0];
+                document.getElementById('vv-spreek').classList.remove('invisible');
+                invoerVeld.style.maxWidth = invoerVeld.style.fontSize = '';
+                invoerVeld.placeholder = '…';
+            }
 
             const invoer = document.getElementById('vv-invoer');
             invoer.value = '';
             invoer.disabled = false;
+            pasHoogteAan();
             invoer.className = invoer.className.replace(/border-(emerald|rose|amber)-500/g, 'border-indigo-300');
             document.getElementById('vv-feedback').classList.add('hidden');
             document.getElementById('vv-tabel').classList.add('hidden');
@@ -1098,7 +1122,48 @@
         }
 
         // Vergelijkt het antwoord; het onderwerp mag er ook bij getypt zijn
+        // Voor zinnen: hoofdletters, leestekens en dubbele spaties tellen niet mee
+        function normaliseerZin(t) {
+            return normaliseer(t).replace(/[.,!?;:«»"“”…()-]/g, ' ').replace(/\s+/g, ' ').trim();
+        }
+        function afstand(a, b) {   // Levenshtein
+            const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+            for (let j = 1; j <= b.length; j++) d[0][j] = j;
+            for (let i = 1; i <= a.length; i++)
+                for (let j = 1; j <= b.length; j++)
+                    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+            return d[a.length][b.length];
+        }
+        function beoordeelZin(antwoord) {
+            const ww = huidigWerkwoord();
+            const a = normaliseerZin(antwoord);
+            const goed = ww.alt.map(normaliseerZin);
+            if (goed.includes(a)) return 'goed';
+            if (goed.map(zonderAccenten).includes(zonderAccenten(a))) return 'accent';
+            const minst = Math.min(...goed.map(g => afstand(zonderAccenten(a), zonderAccenten(g))));
+            if (minst <= Math.max(2, Math.floor(a.length / 20))) return 'tikfout';
+            return 'fout';
+        }
+        // Laat per woord zien wat klopt: woorden uit het juiste antwoord die je niet (zo) had zijn gemarkeerd
+        function vergelijkWoorden(antwoord, juist) {
+            const a = normaliseerZin(antwoord).split(' ');
+            const woorden = juist.split(' ');
+            const j = woorden.map(w => normaliseerZin(w));
+            const L = Array.from({ length: a.length + 1 }, () => Array(j.length + 1).fill(0));
+            for (let x = a.length - 1; x >= 0; x--)
+                for (let y = j.length - 1; y >= 0; y--)
+                    L[x][y] = a[x] === j[y] ? L[x + 1][y + 1] + 1 : Math.max(L[x + 1][y], L[x][y + 1]);
+            const klopt = new Set();
+            for (let x = 0, y = 0; x < a.length && y < j.length;) {
+                if (a[x] === j[y]) { klopt.add(y); x++; y++; }
+                else if (L[x + 1][y] >= L[x][y + 1]) x++; else y++;
+            }
+            return woorden.map((w, y) => klopt.has(y) || !j[y] ? escapeHtml(w)
+                : `<span style="text-decoration:underline wavy;text-underline-offset:4px">${escapeHtml(w)}</span>`).join(' ');
+        }
+
         function beoordeel(antwoord) {
+            if (huidigWerkwoord().zin) return beoordeelZin(antwoord);
             const a = normaliseer(antwoord);
             const goed = new Set();
             juisteVormen().forEach(v => {
@@ -1130,12 +1195,15 @@
             document.getElementById('vv-score').textContent = score;
             document.getElementById('vv-gevraagd').textContent = aantalGevraagd;
 
-            const juist = kortSamen(juisteVormen());
+            const zin = !!ww.zin;
+            const getypt = document.getElementById('vv-invoer').value;
+            const juist = zin ? ww.fr : kortSamen(juisteVormen());
             const stijl = {
                 goed:    ['bg-emerald-50 text-emerald-800', 'border-emerald-500', '✓ Goed!'],
                 accent:  ['bg-amber-50 text-amber-800', 'border-amber-500', '≈ Bijna, let op de accenten:'],
                 fout:    ['bg-rose-50 text-rose-800', 'border-rose-500', '✗ Helaas, het is:'],
-                getoond: ['bg-slate-100 text-slate-700', 'border-indigo-300', 'Het antwoord is:']
+                getoond: ['bg-slate-100 text-slate-700', 'border-indigo-300', 'Het antwoord is:'],
+                tikfout: ['bg-amber-50 text-amber-800', 'border-amber-500', '≈ Bijna goed, kijk naar het onderstreepte:']
             }[uitslag];
 
             const invoer = document.getElementById('vv-invoer');
@@ -1146,7 +1214,9 @@
             const fb = document.getElementById('vv-feedback');
             fb.className = `mt-4 rounded-2xl p-3 text-left ${stijl[0]}`;
             fb.innerHTML = `<div class="text-sm font-semibold">${stijl[2]}</div>
-                            <div class="text-xl font-bold mt-0.5">${escapeHtml(juist)}</div>`;
+                            <div class="text-xl font-bold mt-0.5">${zin && ['fout', 'tikfout'].includes(uitslag) ? vergelijkWoorden(getypt, juist) : escapeHtml(juist)}</div>
+                            ${zin && ww.alt.length > 1 ? `<div class="text-sm mt-1 opacity-80">Ook goed: ${ww.alt.slice(1).map(escapeHtml).join(' · ')}</div>` : ''}
+                            ${zin && ['fout', 'tikfout'].includes(uitslag) ? '<div class="text-xs mt-1 opacity-70">Onderstreept: wat anders is dan bij jou.</div>' : ''}`;
 
             const tabel = document.getElementById('vv-tabel');
             tabel.innerHTML = `<tr><td class="pb-1 text-xs font-bold uppercase tracking-wider text-slate-400">${TIJD_NAMEN[tijd]}</td></tr>` +
@@ -1156,14 +1226,15 @@
                                 <td class="py-0.5">${escapeHtml(kortSamen(juisteVormen(ww, p)))}</td>
                             </tr>`;
                 }).join('');
-            tabel.classList.remove('hidden');
+            tabel.classList.toggle('hidden', zin);
+            document.getElementById('vv-spreek').classList.remove('invisible');
             document.getElementById('vv-accenten').classList.add('hidden');
             document.getElementById('vv-toetsenbord').classList.add('invisible');
             document.getElementById('vv-verstuur').classList.add('invisible');
             document.getElementById('vv-toon').disabled = true;
             document.getElementById('vv-toon').classList.add('opacity-40');
             document.getElementById('vv-actie').textContent = 'Volgende →';
-            speekTekst(juisteVormen()[0]);
+            speekTekst(zin ? ww.fr : juisteVormen()[0]);
         }
 
         function volgendWerkwoord() {
@@ -1233,6 +1304,7 @@
             const start = invoer.selectionStart ?? invoer.value.length;
             const eind = invoer.selectionEnd ?? invoer.value.length;
             invoer.value = invoer.value.slice(0, start) + knop.dataset.teken + invoer.value.slice(eind);
+            pasHoogteAan();
             invoer.focus();
             invoer.setSelectionRange(start + 1, start + 1);
         });
@@ -1243,6 +1315,13 @@
             knop.addEventListener('mousedown', e => e.preventDefault());
             knop.addEventListener('click', () => { if (!beantwoord) vervoegActie(); });
         })();
+        // Invulveld groeit mee als een zin over meerdere regels gaat
+        function pasHoogteAan() {
+            const v = document.getElementById('vv-invoer');
+            v.style.height = 'auto';
+            v.style.height = v.scrollHeight + 'px';
+        }
+        document.getElementById('vv-invoer').addEventListener('input', pasHoogteAan);
         document.getElementById('vv-invoer').addEventListener('keydown', e => {
             if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); vervoegActie(); }
         });
