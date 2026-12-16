@@ -82,10 +82,11 @@
             <div class="max-w-lg mx-auto px-5 pb-6 pt-2">
                 <p class="text-indigo-200 text-xs font-bold uppercase tracking-widest">Stap 1 van 2</p>
                 <h1 class="text-2xl font-extrabold mt-1">Wat wil je oefenen?</h1>
-                <div class="mt-4 grid grid-cols-3 gap-1 bg-indigo-800/40 p-1 rounded-2xl text-[13px] font-semibold">
+                <div class="mt-4 grid grid-cols-2 gap-1 bg-indigo-800/40 p-1 rounded-2xl text-sm font-semibold">
                     <button id="modus-woordjes" onclick="kiesModus('woordjes')" class="modus-knop py-2.5 rounded-xl transition">📇 Woordjes</button>
                     <button id="modus-vervoegen" onclick="kiesModus('vervoegen')" class="modus-knop py-2.5 rounded-xl transition">✍️ Vervoegen</button>
                     <button id="modus-bezittelijk" onclick="kiesModus('bezittelijk')" class="modus-knop py-2.5 rounded-xl transition">👤 Bezittelijk</button>
+                    <button id="modus-zinnen" onclick="kiesModus('zinnen')" class="modus-knop py-2.5 rounded-xl transition">💬 Zinnen</button>
                 </div>
                 <p id="modus-uitleg" class="text-indigo-100 text-sm mt-3"></p>
             </div>
@@ -109,6 +110,20 @@
                         <button type="button" data-tijd="co" onclick="wisselTijd('co')" class="tijd-knop py-3 rounded-xl text-sm font-semibold transition">Conditionnel</button>
                         <button type="button" data-tijd="pc" onclick="wisselTijd('pc')" class="tijd-knop py-3 rounded-xl text-sm font-semibold transition">Passé composé</button>
                     </div>
+                </div>
+                <div id="zinnen-keuze" class="hidden p-4 rounded-2xl bg-white border border-slate-200 text-sm text-slate-600 space-y-3">
+                    <div>
+                        <p class="font-semibold text-slate-800">Zinnen vertalen (niveau A2)</p>
+                        <p class="mt-1">Je ziet een Nederlandse zin. Zeg of schrijf hem in het Frans en draai de kaart om voor het antwoord.</p>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Thema's</span>
+                        <div class="flex gap-4 text-sm">
+                            <button onclick="kiesAlleThemas(true)" class="text-indigo-600 font-semibold">Alles</button>
+                            <button onclick="kiesAlleThemas(false)" class="text-slate-400 font-medium">Geen</button>
+                        </div>
+                    </div>
+                    <div id="thema-lijst" class="flex flex-wrap gap-2"></div>
                 </div>
                 <div id="bezit-uitleg" class="hidden p-4 rounded-2xl bg-white border border-slate-200 text-sm text-slate-600 space-y-2">
                     <p class="font-semibold text-slate-800">Bezittelijke voornaamwoorden</p>
@@ -152,7 +167,7 @@
                     class="w-full bg-indigo-600 text-white font-bold py-4 rounded-2xl shadow-md active:scale-[0.98] transition disabled:bg-slate-300 disabled:shadow-none">
                     Start met oefenen (<span id="start-aantal">0</span> <span id="start-eenheid">kaarten</span>) →
                 </button>
-                <p class="text-center text-[11px] text-slate-400 mt-1.5">Versie 11-12f · uitspraak</p>
+                <p class="text-center text-[11px] text-slate-400 mt-1.5">Versie 16-12 · zinnen vertalen</p>
             </div>
         </footer>
     </section>
@@ -357,6 +372,7 @@
                     willekeurig: document.getElementById('optie-hussel').checked,
                     omgekeerd: document.getElementById('optie-omgekeerd').checked,
                     tijden: gekozenTijden,
+                    themas: gekozenThemas,
                     modus
                 }));
             } catch { /* opslag niet beschikbaar */ }
@@ -387,11 +403,58 @@
             } catch { return null; }
         }
 
+        // ---- Zinnen (woorden/zinnen-a2.txt): "# Thema" en daarna regels "nederlands = frans"
+        let ZIN_THEMAS = [];          // [{naam, zinnen: [{nl, fr}]}]
+        let gekozenThemas = null;     // null = alle thema's
+        async function laadZinnen() {
+            try {
+                const res = await fetch(`woorden/zinnen-a2.txt?t=${Date.now()}`);
+                if (!res.ok) return;
+                let thema = null;
+                (await res.text()).split(/\r?\n/).forEach(regel => {
+                    regel = regel.trim();
+                    if (regel.startsWith('#')) {
+                        thema = { naam: regel.replace(/^#\s*/, ''), zinnen: [] };
+                        ZIN_THEMAS.push(thema);
+                    } else if (thema && regel.includes(' = ')) {
+                        const [nl, fr] = regel.split(' = ');
+                        thema.zinnen.push({ nl: nl.trim(), fr: fr.trim() });
+                    }
+                });
+                ZIN_THEMAS = ZIN_THEMAS.filter(t => t.zinnen.length);
+            } catch (err) { console.warn(err.message); }
+        }
+        function toonThemas() {
+            const kies = gekozenThemas ?? ZIN_THEMAS.map(t => t.naam);
+            document.getElementById('thema-lijst').innerHTML = ZIN_THEMAS.map(t => {
+                const aan = kies.includes(t.naam);
+                return `<button type="button" data-thema="${escapeHtml(t.naam)}" onclick="wisselThema(this.dataset.thema)"
+                            class="thema-knop px-3 py-2 rounded-xl text-sm font-semibold border transition
+                                   ${aan ? 'bg-indigo-600 text-white border-transparent' : 'bg-white text-slate-500 border-slate-200'}">
+                            ${escapeHtml(t.naam)} <span class="opacity-70 font-normal">${t.zinnen.length}</span></button>`;
+            }).join('');
+        }
+        function wisselThema(naam) {
+            const kies = gekozenThemas ?? ZIN_THEMAS.map(t => t.naam);
+            gekozenThemas = kies.includes(naam) ? kies.filter(n => n !== naam) : [...kies, naam];
+            toonThemas(); wijzigSelectie(); bewaarKeuze();
+        }
+        function kiesAlleThemas(aan) {
+            gekozenThemas = aan ? null : [];
+            toonThemas(); wijzigSelectie(); bewaarKeuze();
+        }
+        function gekozenZinnen() {
+            const kies = gekozenThemas ?? ZIN_THEMAS.map(t => t.naam);
+            return ZIN_THEMAS.filter(t => kies.includes(t.naam))
+                .flatMap(t => t.zinnen.map(z => ({ ...z, bron: t.naam, zin: true })));
+        }
+
         async function laadAlleHoofdstukken() {
             const alleBestanden = [...new Set(BESCHIKBARE_BESTANDEN.flatMap(i => i.bestanden))];
             const geladen = await Promise.all(alleBestanden.map(laadBestand));
             alleBestanden.forEach((b, i) => hoofdstukWoorden[b] = geladen[i]);
             await laadVervoegingen();
+            await laadZinnen();
 
             BESCHIKBARE_BESTANDEN.forEach(item => {
                 const bron = item.boek === 'Extra' ? item.naam : `${item.boek} · ${item.naam}`;
@@ -415,7 +478,8 @@
             if (keuze) {
                 document.getElementById('optie-hussel').checked = keuze.willekeurig ?? true;
                 document.getElementById('optie-omgekeerd').checked = !!keuze.omgekeerd;
-                if (['vervoegen', 'bezittelijk'].includes(keuze.modus)) modus = keuze.modus;
+                if (['vervoegen', 'bezittelijk', 'zinnen'].includes(keuze.modus)) modus = keuze.modus;
+                if (Array.isArray(keuze.themas)) gekozenThemas = keuze.themas;
                 if (Array.isArray(keuze.tijden) && keuze.tijden.length) gekozenTijden = keuze.tijden.filter(t => TIJD_NAMEN[t]);
                 if (!gekozenTijden.length) gekozenTijden = ['pr'];
             }
@@ -455,7 +519,7 @@
         // Wissel tussen woordjes en vervoegingen; past aantallen en opties aan
         function kiesModus(nieuw) {
             modus = nieuw;
-            const vv = modus === 'vervoegen', bz = modus === 'bezittelijk';
+            const vv = modus === 'vervoegen', bz = modus === 'bezittelijk', zn = modus === 'zinnen';
             document.querySelectorAll('.modus-knop').forEach(k => {
                 const aan = k.id === `modus-${modus}`;
                 k.classList.toggle('bg-white', aan);
@@ -463,16 +527,20 @@
                 k.classList.toggle('shadow', aan);
                 k.classList.toggle('text-indigo-100', !aan);
             });
-            document.getElementById('modus-uitleg').textContent = bz
+            document.getElementById('modus-uitleg').textContent = zn
+                ? 'Vertaal korte zinnen van het Nederlands naar het Frans.'
+                : bz
                 ? 'Oefen mon, ma, mes, son, sa, ses, notre, leur ... met 30 woorden.'
                 : vv ? 'Kies de hoofdstukken waarvan je de werkwoorden wilt vervoegen.'
                      : 'Kies de hoofdstukken waarvan je de woordjes wilt leren.';
-            document.getElementById('optie-omgekeerd-rij').classList.toggle('hidden', vv || bz);
+            document.getElementById('optie-omgekeerd-rij').classList.toggle('hidden', vv || bz || zn);
+            document.getElementById('zinnen-keuze').classList.toggle('hidden', !zn);
+            if (zn) toonThemas();
             document.getElementById('tijd-keuze').classList.toggle('hidden', !vv);
             werkTijdenBij();
             document.getElementById('bezit-uitleg').classList.toggle('hidden', !bz);
-            document.getElementById('hoofdstukken-kop').classList.toggle('hidden', bz);
-            document.getElementById('hoofdstuk-lijst').classList.toggle('hidden', bz);
+            document.getElementById('hoofdstukken-kop').classList.toggle('hidden', bz || zn);
+            document.getElementById('hoofdstuk-lijst').classList.toggle('hidden', bz || zn);
             document.querySelectorAll('#hoofdstuk-lijst .aantal').forEach(el => {
                 const label = el.closest('label');
                 const n = Number(vv ? el.dataset.ww : el.dataset.woorden);
@@ -513,11 +581,13 @@
                 vak.checked = aantalAan === vakjes.length;
                 vak.indeterminate = aantalAan > 0 && aantalAan < vakjes.length;
             });
-            const totaal = modus === 'bezittelijk' ? BEZIT_AANTAL
+            const totaal = modus === 'zinnen' ? gekozenZinnen().length
+                : modus === 'bezittelijk' ? BEZIT_AANTAL
                 : modus === 'vervoegen' ? gekozenWerkwoorden().length : gekozenWoorden().length;
             document.getElementById('start-aantal').textContent = totaal;
             document.getElementById('start-eenheid').textContent =
-                modus === 'vervoegen' ? (totaal === 1 ? 'werkwoord' : 'werkwoorden') : 'kaarten';
+                modus === 'vervoegen' ? (totaal === 1 ? 'werkwoord' : 'werkwoorden')
+                : modus === 'zinnen' ? (totaal === 1 ? 'zin' : 'zinnen') : 'kaarten';
             document.getElementById('start-knop').disabled = totaal === 0;
         }
 
@@ -671,11 +741,11 @@
 
         function startOefenen() {
             if (modus === 'vervoegen') { telStart('vervoegen'); startVervoegen(); return; }
-            const bz = modus === 'bezittelijk';
-            telStart(bz ? 'bezittelijk' : 'woordjes');
-            actieveWoorden = bz ? maakBezitKaarten() : gekozenWoorden();
+            const bz = modus === 'bezittelijk', zn = modus === 'zinnen';
+            telStart(zn ? 'zinnen' : bz ? 'bezittelijk' : 'woordjes');
+            actieveWoorden = zn ? gekozenZinnen() : bz ? maakBezitKaarten() : gekozenWoorden();
             if (actieveWoorden.length === 0) return;
-            omgekeerd = bz ? false : document.getElementById('optie-omgekeerd').checked;
+            omgekeerd = zn ? true : bz ? false : document.getElementById('optie-omgekeerd').checked;
             if (document.getElementById('optie-hussel').checked) schud(actieveWoorden);
             bewaarKeuze();
 
@@ -753,6 +823,17 @@
             }
             vraag.classList.toggle('hidden', !w.vraag);
             achterVraag.classList.toggle('hidden', !w.vraag);
+            // Lange zinnen kleiner, zodat ze op de kaart passen
+            ['fc-front-text', 'fc-back-text'].forEach(id => {
+                const el = document.getElementById(id);
+                const lang = el.textContent.length > 28;
+                el.classList.toggle('text-4xl', !lang);
+                el.classList.toggle('sm:text-5xl', !lang);
+                el.classList.toggle('text-2xl', lang);
+                el.classList.toggle('sm:text-3xl', lang);
+                el.style.fontSize = lang ? (el.textContent.length > 55 ? '1.55rem' : '1.8rem') : '';
+                el.style.lineHeight = lang ? '1.25' : '';
+            });
             document.getElementById('voortgang').style.width = ((huidigeIndex + 1) / actieveWoorden.length * 100) + '%';
         }
 
