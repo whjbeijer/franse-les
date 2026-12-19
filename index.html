@@ -114,7 +114,7 @@
                 <div id="zinnen-keuze" class="hidden p-4 rounded-2xl bg-white border border-slate-200 text-sm text-slate-600 space-y-3">
                     <div>
                         <p class="font-semibold text-slate-800">Zinnen vertalen (niveau A2)</p>
-                        <p class="mt-1">Je ziet een Nederlandse zin. Typ hem in het Frans; de app kijkt hem na en laat zien wat er anders moet. Hoofdletters en leestekens tellen niet mee.</p>
+                        <p class="mt-1">Je ziet een Nederlandse zin. Typ hem in het Frans; de app kijkt hem na en laat zien wat er anders moet. Hoofdletters, leestekens, accenten en streepjes tellen niet mee.</p>
                     </div>
                     <div class="flex justify-between items-center">
                         <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Thema's</span>
@@ -167,7 +167,7 @@
                     class="w-full bg-indigo-600 text-white font-bold py-4 rounded-2xl shadow-md active:scale-[0.98] transition disabled:bg-slate-300 disabled:shadow-none">
                     Start met oefenen (<span id="start-aantal">0</span> <span id="start-eenheid">kaarten</span>) →
                 </button>
-                <p class="text-center text-[11px] text-slate-400 mt-1.5">Versie 16-12b · zinnen intypen</p>
+                <p class="text-center text-[11px] text-slate-400 mt-1.5">Versie 19-12 · 198 zinnen</p>
             </div>
         </footer>
     </section>
@@ -1139,16 +1139,18 @@
             const a = normaliseerZin(antwoord);
             const goed = ww.alt.map(normaliseerZin);
             if (goed.includes(a)) return 'goed';
-            if (goed.map(zonderAccenten).includes(zonderAccenten(a))) return 'accent';
+            // Accenten, streepjes en spaties tellen niet mee
+            const sleutel = t => zonderAccenten(t).replace(/[\s']/g, '');
+            if (goed.map(sleutel).includes(sleutel(a))) return 'goed';
             const minst = Math.min(...goed.map(g => afstand(zonderAccenten(a), zonderAccenten(g))));
             if (minst <= Math.max(2, Math.floor(a.length / 20))) return 'tikfout';
             return 'fout';
         }
         // Laat per woord zien wat klopt: woorden uit het juiste antwoord die je niet (zo) had zijn gemarkeerd
         function vergelijkWoorden(antwoord, juist) {
-            const a = normaliseerZin(antwoord).split(' ');
+            const a = zonderAccenten(normaliseerZin(antwoord.replace(/-/g, ''))).split(' ');
             const woorden = juist.split(' ');
-            const j = woorden.map(w => normaliseerZin(w));
+            const j = woorden.map(w => zonderAccenten(normaliseerZin(w.replace(/-/g, ''))));
             const L = Array.from({ length: a.length + 1 }, () => Array(j.length + 1).fill(0));
             for (let x = a.length - 1; x >= 0; x--)
                 for (let y = j.length - 1; y >= 0; y--)
@@ -1205,6 +1207,9 @@
                 getoond: ['bg-slate-100 text-slate-700', 'border-indigo-300', 'Het antwoord is:'],
                 tikfout: ['bg-amber-50 text-amber-800', 'border-amber-500', '≈ Bijna goed, kijk naar het onderstreepte:']
             }[uitslag];
+            // Goed gerekend, maar met andere accenten of streepjes: laat de precieze schrijfwijze zien
+            if (zin && uitslag === 'goed' && !ww.alt.map(normaliseerZin).includes(normaliseerZin(getypt)))
+                stijl[2] = '✓ Goed! Zo schrijf je het precies:';
 
             const invoer = document.getElementById('vv-invoer');
             invoer.disabled = true;

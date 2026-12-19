@@ -110,3 +110,117 @@ Ik ben blij je te zien. = Je suis content de te voir. | Je suis contente de te v
 Dat is jammer! = C'est dommage !
 Ik heb geen zin om te werken. = Je n'ai pas envie de travailler.
 Volgens mij is het te duur. = À mon avis, c'est trop cher.
+# Familie
+Mijn broer is twee jaar ouder dan ik. = Mon frère a deux ans de plus que moi.
+Mijn ouders wonen op het platteland. = Mes parents habitent à la campagne.
+Mijn zus is getrouwd en heeft drie kinderen. = Ma sœur est mariée et elle a trois enfants.
+Hoe heet je oma? = Comment s'appelle ta grand-mère ? | Ta grand-mère s'appelle comment ?
+Mijn opa is tachtig jaar geworden. = Mon grand-père a eu quatre-vingts ans.
+Mijn neef en nicht komen zondag eten. = Mon cousin et ma cousine viennent manger dimanche.
+Heb je broers of zussen? = Tu as des frères ou des sœurs ? | As-tu des frères ou des sœurs ?
+Onze dochter studeert in Brussel. = Notre fille fait ses études à Bruxelles. | Notre fille étudie à Bruxelles.
+# School en werk
+Ik heb morgen een belangrijke vergadering. = J'ai une réunion importante demain. | Demain, j'ai une réunion importante.
+Mijn baas is vandaag op vakantie. = Mon chef est en vacances aujourd'hui. | Mon patron est en vacances aujourd'hui.
+Ik begin om negen uur en ik stop om vijf uur. = Je commence à neuf heures et je finis à cinq heures.
+De leraar legt de les uit. = Le professeur explique la leçon.
+Ik moet een e-mail sturen naar een klant. = Je dois envoyer un e-mail à un client. | Je dois envoyer un mail à un client.
+Hij zoekt een nieuwe baan. = Il cherche un nouveau travail. | Il cherche un nouvel emploi.
+Ik werk drie dagen per week thuis. = Je travaille trois jours par semaine à la maison. | Je travaille à la maison trois jours par semaine.
+Wat is je lievelingsvak? = Quelle est ta matière préférée ?
+# Afspreken en uitgaan
+Ben je vrij op vrijdagavond? = Tu es libre vendredi soir ? | Es-tu libre vendredi soir ?
+Laten we elkaar voor het station ontmoeten. = Retrouvons-nous devant la gare. | On se retrouve devant la gare.
+Ik kan niet komen, ik ben ziek. = Je ne peux pas venir, je suis malade.
+Hoe laat begint de film? = À quelle heure commence le film ? | Le film commence à quelle heure ?
+Ik nodig je uit voor mijn verjaardag. = Je t'invite à mon anniversaire.
+Sorry, ik ben te laat. = Désolé, je suis en retard. | Désolée, je suis en retard.
+Zullen we iets gaan drinken? = On va boire un verre ? | Si on allait boire un verre ?
+Het concert was geweldig. = Le concert était génial. | Le concert était super.
+# Telefoon en internet
+Mag ik je telefoonnummer? = Je peux avoir ton numéro de téléphone ? | Est-ce que je peux avoir ton numéro de téléphone ?
+Mijn telefoon is leeg. = Mon téléphone n'a plus de batterie. | Mon portable n'a plus de batterie.
+Ik bel je straks terug. = Je te rappelle tout à l'heure.
+Wat is het wachtwoord van de wifi? = Quel est le mot de passe du wifi ?
+Ik heb je een berichtje gestuurd. = Je t'ai envoyé un message.
+Kun je me de foto's sturen? = Tu peux m'envoyer les photos ? | Peux-tu m'envoyer les photos ?
+# Vervoer
+De bus komt om tien over acht. = Le bus arrive à huit heures dix.
+De trein heeft twintig minuten vertraging. = Le train a vingt minutes de retard.
+Waar kan ik een kaartje kopen? = Où est-ce que je peux acheter un billet ? | Où puis-je acheter un billet ?
+Ik ga met de auto naar mijn werk. = Je vais au travail en voiture.
+We huren een fiets voor een dag. = Nous louons un vélo pour une journée. | On loue un vélo pour une journée.
+Van welk perron vertrekt de trein? = De quel quai part le train ?
+Het vliegtuig landt om zes uur. = L'avion atterrit à six heures.
+Er is veel verkeer op de snelweg. = Il y a beaucoup de circulation sur l'autoroute.
+# In de stad
+De bakkerij is naast de apotheek. = La boulangerie est à côté de la pharmacie.
+Het museum is tegenover de kerk. = Le musée est en face de l'église.
+Pardon, is er een bank in de buurt? = Pardon, il y a une banque près d'ici ? | Excusez-moi, est-ce qu'il y a une banque près d'ici ?
+Sla rechtsaf bij de verkeerslichten. = Tournez à droite aux feux.
+Het postkantoor is op maandag gesloten. = La poste est fermée le lundi.
+De markt is elke woensdag op het plein. = Le marché est sur la place tous les mercredis.
+Het is tien minuten lopen. = C'est à dix minutes à pied.
+# Huishouden
+Ik doe de afwas na het eten. = Je fais la vaisselle après le repas.
+Wie doet vandaag de boodschappen? = Qui fait les courses aujourd'hui ?
+Ik moet de was nog doen. = Je dois encore faire la lessive.
+Kun je de tafel dekken? = Tu peux mettre la table ? | Peux-tu mettre la table ?
+Mijn man kookt elke avond. = Mon mari fait la cuisine tous les soirs. | Mon mari cuisine tous les soirs.
+De vuilnisbak is vol. = La poubelle est pleine.
+We maken het huis schoon op zaterdag. = Nous faisons le ménage le samedi. | On fait le ménage le samedi.
+# Feest en vakantie
+Gefeliciteerd met je verjaardag! = Joyeux anniversaire ! | Bon anniversaire !
+Fijne feestdagen! = Joyeuses fêtes ! | Bonnes fêtes !
+Met Kerstmis zijn we bij mijn ouders. = À Noël, nous sommes chez mes parents. | À Noël, on est chez mes parents.
+We gaan twee weken kamperen in Bretagne. = Nous allons faire du camping en Bretagne pendant deux semaines. | On va faire du camping en Bretagne pendant deux semaines.
+Ik heb een kamer met uitzicht op de bergen geboekt. = J'ai réservé une chambre avec vue sur la montagne. | J'ai réservé une chambre avec vue sur les montagnes.
+Het strand is erg druk in augustus. = La plage est très fréquentée en août. | Il y a beaucoup de monde sur la plage en août.
+Vergeet je paspoort niet! = N'oublie pas ton passeport !
+Ik stuur je een ansichtkaart uit Nice. = Je t'envoie une carte postale de Nice.
+# Vroeger (imparfait)
+Toen ik klein was, woonde ik in Den Haag. = Quand j'étais petit, j'habitais à La Haye. | Quand j'étais petite, j'habitais à La Haye.
+Vroeger speelde ik voetbal. = Avant, je jouais au foot. | Avant, je jouais au football.
+Het was mooi weer en de zon scheen. = Il faisait beau et le soleil brillait.
+Mijn oma maakte altijd appeltaart. = Ma grand-mère faisait toujours de la tarte aux pommes. | Ma grand-mère faisait toujours une tarte aux pommes.
+We gingen elk jaar naar zee. = Nous allions à la mer chaque année. | On allait à la mer chaque année. | Nous allions à la mer tous les ans.
+Ik las toen ze belde. = Je lisais quand elle a appelé. | Je lisais quand elle a téléphoné.
+Er waren veel mensen op het feest. = Il y avait beaucoup de monde à la fête. | Il y avait beaucoup de gens à la fête.
+Hij was moe, dus hij ging vroeg naar bed. = Il était fatigué, donc il s'est couché tôt. | Il était fatigué, alors il s'est couché tôt.
+# Toekomst (futur simple)
+Morgen zal het regenen. = Demain, il pleuvra.
+Ik zal je volgende week bellen. = Je t'appellerai la semaine prochaine.
+Volgend jaar zullen we naar Canada gaan. = L'année prochaine, nous irons au Canada. | L'année prochaine, on ira au Canada.
+Zij zal om acht uur aankomen. = Elle arrivera à huit heures.
+Wanneer zul je klaar zijn? = Quand est-ce que tu auras fini ? | Quand auras-tu fini ?
+Ik zal er zijn om zeven uur. = Je serai là à sept heures.
+Als ik tijd heb, zal ik je helpen. = Si j'ai le temps, je t'aiderai.
+Ze zullen een groot huis kopen. = Ils achèteront une grande maison. | Elles achèteront une grande maison.
+# Vergelijken
+Parijs is groter dan Lyon. = Paris est plus grand que Lyon. | Paris est plus grande que Lyon.
+Deze jas is minder duur dan die. = Cette veste est moins chère que celle-là. | Ce manteau est moins cher que celui-là.
+Mijn zus is net zo lang als ik. = Ma sœur est aussi grande que moi.
+Dit is het beste restaurant van de stad. = C'est le meilleur restaurant de la ville.
+De trein is sneller dan de bus. = Le train est plus rapide que le bus.
+Ik spreek beter Engels dan Frans. = Je parle mieux anglais que français. | Je parle mieux l'anglais que le français.
+# Hobby's en sport
+Ik ga elke zondag hardlopen. = Je vais courir tous les dimanches. | Je fais du jogging tous les dimanches.
+Zij speelt gitaar in een band. = Elle joue de la guitare dans un groupe.
+Ik kijk graag naar voetbal op tv. = J'aime regarder le foot à la télé. | J'aime regarder le football à la télévision.
+We fietsen graag langs de rivier. = Nous aimons faire du vélo le long de la rivière. | On aime faire du vélo le long de la rivière.
+Hij schildert in zijn vrije tijd. = Il fait de la peinture pendant son temps libre. | Il peint pendant son temps libre.
+In de winter gaan we skiën. = En hiver, nous faisons du ski. | En hiver, on fait du ski. | En hiver, nous allons skier.
+Ik ben lid van een zangkoor. = Je fais partie d'une chorale. | Je suis membre d'une chorale.
+# Natuur en dieren
+We hebben een hond en twee katten. = Nous avons un chien et deux chats. | On a un chien et deux chats.
+In het bos zijn veel bomen. = Il y a beaucoup d'arbres dans la forêt.
+De bloemen in de tuin zijn prachtig. = Les fleurs du jardin sont magnifiques. | Les fleurs dans le jardin sont magnifiques.
+We wandelen langs het meer. = Nous nous promenons au bord du lac. | On se promène au bord du lac.
+De vogels zingen 's ochtends. = Les oiseaux chantent le matin.
+Vanaf de berg zie je de zee. = De la montagne, on voit la mer.
+# Problemen oplossen
+Ik heb mijn portemonnee verloren. = J'ai perdu mon portefeuille.
+De verwarming werkt niet. = Le chauffage ne marche pas. | Le chauffage ne fonctionne pas.
+Ik begrijp het niet, kunt u het herhalen? = Je ne comprends pas, vous pouvez répéter ? | Je ne comprends pas, pouvez-vous répéter ?
+Er is een fout in de rekening. = Il y a une erreur dans l'addition. | Il y a une erreur dans la facture.
+Kunt u een taxi voor me bellen? = Vous pouvez m'appeler un taxi ? | Pouvez-vous m'appeler un taxi ?
